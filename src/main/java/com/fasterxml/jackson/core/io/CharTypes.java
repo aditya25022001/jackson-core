@@ -236,6 +236,11 @@ public final class CharTypes
         return sHexValues[ch & 0xFF];
     }
 
+    public static char hexToChar(int ch)
+    {
+        return HC[ch];
+    }
+
     public static void appendQuoted(StringBuilder sb, String content)
     {
         final int[] escCodes = sOutputEscapes128;
