@@ -4,19 +4,16 @@ import java.io.*;
 
 import org.junit.Assert;
 
-import com.fasterxml.jackson.core.io.IOContext;
-import com.fasterxml.jackson.core.io.UTF8Writer;
+import com.fasterxml.jackson.core.StreamReadConstraints;
 import com.fasterxml.jackson.core.util.BufferRecycler;
 
 public class UTF8WriterTest
-    extends com.fasterxml.jackson.core.BaseTest
+        extends com.fasterxml.jackson.core.BaseTest
 {
     public void testSimple() throws Exception
     {
-        BufferRecycler rec = new BufferRecycler();
-        IOContext ctxt = new IOContext(rec, null, false);
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        UTF8Writer w = new UTF8Writer(ctxt, out);
+        UTF8Writer w = new UTF8Writer(_ioContext(), out);
 
         String str = "AB\u00A0\u1AE9\uFFFC";
         char[] ch = str.toCharArray();
@@ -35,7 +32,7 @@ public class UTF8WriterTest
         // and thus should have 3 times contents
         byte[] data = out.toByteArray();
         assertEquals(3*10, data.length);
-        String act = out.toString("UTF-8");
+        String act = utf8String(out);
         assertEquals(15, act.length());
 
         assertEquals(3 * str.length(), act.length());
@@ -44,10 +41,8 @@ public class UTF8WriterTest
 
     public void testSimpleAscii() throws Exception
     {
-        BufferRecycler rec = new BufferRecycler();
-        IOContext ctxt = new IOContext(rec, null, false);
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        UTF8Writer w = new UTF8Writer(ctxt, out);
+        UTF8Writer w = new UTF8Writer(_ioContext(), out);
 
         String str = "abcdefghijklmnopqrst\u00A0";
         char[] ch = str.toCharArray();
@@ -59,21 +54,19 @@ public class UTF8WriterTest
         byte[] data = out.toByteArray();
         // one 2-byte encoded char
         assertEquals(ch.length+1, data.length);
-        String act = out.toString("UTF-8");
+        String act = utf8String(out);
         assertEquals(str, act);
     }
-    
+
     public void testFlushAfterClose() throws Exception
     {
-        BufferRecycler rec = new BufferRecycler();
-        IOContext ctxt = new IOContext(rec, null, false);
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        UTF8Writer w = new UTF8Writer(ctxt, out);
-        
+        UTF8Writer w = new UTF8Writer(_ioContext(), out);
+
         w.write('X');
         char[] ch = { 'Y' };
         w.write(ch);
-        
+
         w.close();
         assertEquals(2, out.size());
 
@@ -86,10 +79,8 @@ public class UTF8WriterTest
 
     public void testSurrogatesOk() throws Exception
     {
-        BufferRecycler rec = new BufferRecycler();
-        IOContext ctxt = new IOContext(rec, null, false);
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        UTF8Writer w = new UTF8Writer(ctxt, out);
+        UTF8Writer w = new UTF8Writer(_ioContext(), out);
 
         // First, valid case, char by char
         w.write(0xD83D);
@@ -97,13 +88,12 @@ public class UTF8WriterTest
         w.close();
         assertEquals(4, out.size());
         final byte[] EXP_SURROGATES = new byte[] { (byte) 0xF0, (byte) 0x9F,
-               (byte) 0x98, (byte) 0x83 };
+                (byte) 0x98, (byte) 0x83 };
         Assert.assertArrayEquals(EXP_SURROGATES, out.toByteArray());
 
         // and then as String
-        ctxt = new IOContext(rec, null, false);
         out = new ByteArrayOutputStream();
-        w = new UTF8Writer(ctxt, out);
+        w = new UTF8Writer(_ioContext(), out);
         w.write("\uD83D\uDE03");
         w.close();
         assertEquals(4, out.size());
@@ -114,13 +104,11 @@ public class UTF8WriterTest
     public void testSurrogatesFail() throws Exception
     {
         BufferRecycler rec = new BufferRecycler();
-        IOContext ctxt;
         ByteArrayOutputStream out;
         UTF8Writer w;
 
-        ctxt = new IOContext(rec, null, false);
         out = new ByteArrayOutputStream();
-        w = new UTF8Writer(ctxt, out);
+        w = new UTF8Writer( _ioContext(rec), out);
         try {
             w.write(0xDE03);
             fail("should not pass");
@@ -128,9 +116,8 @@ public class UTF8WriterTest
             verifyException(e, "Unmatched second part");
         }
 
-        ctxt = new IOContext(rec, null, false);
         out = new ByteArrayOutputStream();
-        w = new UTF8Writer(ctxt, out);
+        w = new UTF8Writer(_ioContext(rec), out);
         w.write(0xD83D);
         try {
             w.write('a');
@@ -139,24 +126,31 @@ public class UTF8WriterTest
             verifyException(e, "Broken surrogate pair");
         }
 
-        ctxt = new IOContext(rec, null, false);
         out = new ByteArrayOutputStream();
-        w = new UTF8Writer(ctxt, out);
+        w = new UTF8Writer(_ioContext(rec), out);
         try {
             w.write("\uDE03");
             fail("should not pass");
         } catch (IOException e) {
             verifyException(e, "Unmatched second part");
         }
-        
-        ctxt = new IOContext(rec, null, false);
+
         out = new ByteArrayOutputStream();
-        w = new UTF8Writer(ctxt, out);
+        w = new UTF8Writer(_ioContext(rec), out);
         try {
             w.write("\uD83Da");
             fail("should not pass");
         } catch (IOException e) {
             verifyException(e, "Broken surrogate pair");
         }
+    }
+
+    private IOContext _ioContext() {
+        return _ioContext(new BufferRecycler());
+    }
+
+    private IOContext _ioContext(BufferRecycler br) {
+        return new IOContext(StreamReadConstraints.defaults(),
+                br, ContentReference.unknown(), false);
     }
 }

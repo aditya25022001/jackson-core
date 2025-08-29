@@ -2,6 +2,7 @@ package com.fasterxml.jackson.core;
 
 import com.fasterxml.jackson.core.json.*;
 import com.fasterxml.jackson.core.io.IOContext;
+import com.fasterxml.jackson.core.io.ContentReference;
 import com.fasterxml.jackson.core.sym.CharsToNameCanonicalizer;
 import com.fasterxml.jackson.core.util.BufferRecycler;
 
@@ -33,20 +34,19 @@ public class TestVersions extends com.fasterxml.jackson.core.BaseTest
         assertEquals("2.8.4", other.toString());
         assertEquals("groupId/artifactId/2.8.4", other.toFullString());
     }
-    
+
     /*
     /**********************************************************
     /* Helper methods
     /**********************************************************
      */
-    
+
     private void assertVersion(Version v)
     {
         assertEquals(PackageVersion.VERSION, v);
     }
 
     private IOContext getIOContext() {
-        return new IOContext(new BufferRecycler(), null, false);
+        return new IOContext(StreamReadConstraints.defaults(), new BufferRecycler(), ContentReference.unknown(), false);
     }
 }
-

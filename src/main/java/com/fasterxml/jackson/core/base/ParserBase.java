@@ -34,6 +34,8 @@ public abstract class ParserBase extends ParserMinimalBase
      */
     final protected IOContext _ioContext;
 
+    protected final StreamReadConstraints _streamReadConstraints;
+
     /**
      * Flag that indicates whether parser is closed or not. Gets
      * set when parser is either closed by explicit call
@@ -232,6 +234,7 @@ public abstract class ParserBase extends ParserMinimalBase
     protected ParserBase(IOContext ctxt, int features) {
         super(features);
         _ioContext = ctxt;
+        _streamReadConstraints = ctxt.streamReadConstraints();
         _textBuffer = ctxt.constructTextBuffer();
         DupDetector dups = Feature.STRICT_DUPLICATE_DETECTION.enabledIn(features)
                 ? DupDetector.rootDetector(this) : null;
@@ -551,7 +554,7 @@ public abstract class ParserBase extends ParserMinimalBase
         return JsonToken.VALUE_NUMBER_FLOAT;
     }
     
-    protected final JsonToken resetAsNaN(String valueStr, double value)
+    protected final JsonToken resetAsNaN(String valueStr, double value)  throws IOException
     {
         _textBuffer.resetWithString(valueStr);
         _numberDouble = value;
@@ -728,6 +731,10 @@ public abstract class ParserBase extends ParserMinimalBase
     /* Conversion from textual to numeric representation
     /**********************************************************
      */
+
+    public StreamReadConstraints streamReadConstraints() {
+        return _streamReadConstraints;
+    }
     
     /**
      * Method that will parse actual numeric value out of a syntactically
@@ -1211,4 +1218,14 @@ public abstract class ParserBase extends ParserMinimalBase
 
     // Can't declare as deprecated, for now, but shouldn't be needed
     protected void _finishString() throws IOException { }
+
+    protected final void createChildArrayContext(final int lineNr, final int colNr) throws IOException {
+        _parsingContext = _parsingContext.createChildArrayContext(lineNr, colNr);
+        _streamReadConstraints.validateNestingDepth(_parsingContext.getNestingDepth());
+    }
+
+    protected final void createChildObjectContext(final int lineNr, final int colNr) throws IOException {
+        _parsingContext = _parsingContext.createChildObjectContext(lineNr, colNr);
+        _streamReadConstraints.validateNestingDepth(_parsingContext.getNestingDepth());
+    }
 }

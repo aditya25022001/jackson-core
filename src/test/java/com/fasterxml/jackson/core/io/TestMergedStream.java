@@ -3,8 +3,7 @@ package com.fasterxml.jackson.core.io;
 import java.io.*;
 
 import com.fasterxml.jackson.core.JsonEncoding;
-import com.fasterxml.jackson.core.io.IOContext;
-import com.fasterxml.jackson.core.io.MergedStream;
+import com.fasterxml.jackson.core.StreamReadConstraints;
 import com.fasterxml.jackson.core.util.BufferRecycler;
 
 public class TestMergedStream
@@ -13,17 +12,18 @@ public class TestMergedStream
     public void testSimple() throws Exception
     {
         BufferRecycler rec = new BufferRecycler();
-        IOContext ctxt = new IOContext(rec, null, false);
+        IOContext ctxt = new IOContext(StreamReadConstraints.defaults(),
+rec, ContentReference.UNKNOWN_CONTENT, false);
         // bit complicated; must use recyclable buffer...
         byte[] first = ctxt.allocReadIOBuffer();
         System.arraycopy("ABCDE".getBytes("UTF-8"), 0, first, 99, 5);
         byte[] second = "FGHIJ".getBytes("UTF-8");
 
-        assertNull(ctxt.getSourceReference());
+        assertNull(ctxt.contentReference().getRawContent());
         assertFalse(ctxt.isResourceManaged());
         ctxt.setEncoding(JsonEncoding.UTF8);
         MergedStream ms = new MergedStream(ctxt, new ByteArrayInputStream(second),
-                                           first, 99, 99+5);
+                first, 99, 99+5);
         // Ok, first, should have 5 bytes from first buffer:
         assertEquals(5, ms.available());
         // not supported when there's buffered stuff...

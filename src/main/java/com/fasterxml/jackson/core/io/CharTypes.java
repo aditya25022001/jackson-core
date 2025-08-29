@@ -290,5 +290,11 @@ public final class CharTypes
             return esc;
         }
     }
+
+    public static char hexToChar(int ch)
+    {
+        return HC[ch];
+    }
+
 }
 
