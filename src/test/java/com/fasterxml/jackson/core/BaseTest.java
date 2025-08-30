@@ -1,6 +1,7 @@
 package com.fasterxml.jackson.core;
 
 import java.io.*;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 
 import com.fasterxml.jackson.core.testsupport.MockDataInput;
@@ -619,5 +620,12 @@ public abstract class BaseTest
             result[i >> 2] = x;
         }
         return result;
+    }
+
+    protected static String utf8String(ByteArrayOutputStream bytes) {
+        return new String(bytes.toByteArray(), StandardCharsets.UTF_8);
+    }
+    protected static String a2q(String json) {
+        return json.replace("'", "\"");
     }
 }

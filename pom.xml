@@ -125,4 +125,12 @@ com.fasterxml.jackson.core.*;version=${project.version}
     </plugins>
   </build>
 
+  <dependencies>
+  <dependency>
+    <groupId>ch.randelshofer</groupId>
+    <artifactId>fastdoubleparser</artifactId>
+    <version>0.8.0</version>
+  </dependency>
+  </dependencies>
+
 </project>
